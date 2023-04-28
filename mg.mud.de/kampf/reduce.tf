@@ -1828,71 +1828,70 @@
 
 ;;; Giftpfeil
 
-/ifdef (RE_MULTIPLAYER_TF|p_guild=~""|p_guild=~"zauberer") -p1 -q -agCblue \
-	-msimple -t'  Du murmelst die vorgeschriebenen Worte fuer den \
-	Giftpfeil.' re_zau_gpfeil = \
-	/purge -mglob re_zau_gpfeil_*%;\
-	/def -1 -p1 -q -agCblue -mregexp -t'^  Aus Deiner Hand schiesst ein \
-		giftgruener Pfeil auf (.+)\\\\.' re_zau_gpfeil_1 = \
-		/set RE_OPFER %%P1%%;\
-		/set RE_ANGREIFER Du%%;\
-		/set RE_WAFFE Giftpfeil%%;\
-		/set RE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%%;\
-		/re_zgiftschaden
-
-/def -p1 -q -agCblue -mglob -t'  * murmelt: Khratrx venthrax whu!' \
-	re_zau_gpfeil2 = \
-	/purge -mglob re_zau_gpfeil_*%;\
-	/def -1 -p1 -q -agCblue -mregexp -t'^  Aus (.+) Hand schiesst ein \
-		giftgruener Pfeil (in Deine Richtung|auf (.+) zu)\\\\.' \
-		re_zau_gpfeil_1 = \
-		/set RE_ANGREIFER $$(/re_genitiv_loeschen %%P1)%%;\
-		/if ({P2} =~ 'in Deine Richtung') \
-			/set RE_OPFER Dich%%;\
-		/else \
-			/set RE_OPFER %%P3%%;\
-		/endif%%;\
-		/set RE_WAFFE Giftpfeil%%;\
-		/set RE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%%;\
-		/re_zgiftschaden
-
-/def re_zgiftschaden = \
-	/purge -mglob re_zgiftschaden_*%;\
-	/def -p2 -1 -q -agCblue -mregexp -t'^  .* schiesst einen Giftpfeil \
-		auf den Boden\\\\.' re_zgiftschaden_0 = \
-		/set RE_SCHADEN 1%%;\
-		/re_ausgabe%%;\
-		/purge -mglob re_zgiftschaden_*%;\
-	/def -p2 -q -1 -agCblue -mregexp -t'^  .* Giftpfeil (bohrt sich in \
-		den Boden|laesst .* gruen anlaufen|laesst .* taumeln)\\\\.$$' \
-		re_zgiftschaden_1 = \
-		/if ({P1} =/ 'bohrt *') \
-			/set RE_SCHADEN 1%%;\
-		/elseif ({P1} =/ '* gruen *') \
-			/set RE_SCHADEN 6%%;\
-		/elseif ({P1} =/ '* taumeln*') \
-			/set RE_SCHADEN 7%%;\
-		/endif%%;\
-		/re_ausgabe%%;\
-		/purge -mglob re_zgiftschaden_*%;\
-	/def -p2 -1 -q -agCblue -mregexp -t'^  .* (kratzt|triffs?t) \
-		.* mit einem Giftpfeil( worauf .*)?\\\\.?$$' \
-		re_zgiftschaden_2 = \
-		/if ({P2} !~ '' & {P2} !/ '*.*') \
-			/def -mglob -p1 -agCblue -1 -t'  *wird.' \
-				re_zgifts_temp%%;\
-		/endif%%;\
-		/if ({P1} =~ 'kratzt') \
-			/set RE_SCHADEN 3%%;\
-		/elseif ({P1} =/ 'triff*' & {P2} =~ '') \
-			/set RE_SCHADEN 4%%;\
-		/elseif ({P1} =/ 'triff*' & {P2} !~ '') \
-			/set RE_SCHADEN 5%%;\
-		/else \
-			/set RE_SCHADEN 15%%;\
-		/endif%%;\
-		/re_ausgabe%%;\
-		/purge -mglob re_zgiftschaden_*
+/def -agCblue -msimple \
+  -t"  Du murmelst die vorgeschriebenen Worte fuer den Giftpfeil." re_zau_gpfeil = \
+  /purge -mglob re_zau_gpfeil_*%;\
+  /def -p1 -q -agCblue -mregexp -t' laesst einen (kleinen |gewaltigen )?Giftpfeil entstehen.' re_zau_gpfeil_1 = \
+    /if ({P1} =~ 'kleinen ') \
+      /set RE_GPFEIL (-)%%;\
+    /elseif ({P1} =~ 'gewaltigen ') \
+      /set RE_GPFEIL (+)%%;\
+      /set RE_FLAECHE_ANGREIFER %%PL%%;\
+      /set RE_FLAECHE_WAFFE Giftpfeil%%;\
+      /set RE_FLAECHE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%%;\
+      /set RE_FLAECHE_TIME $$[time()]%%;\
+    /else \
+      /set RE_GPFEIL=%%;\
+      /set RE_FLAECHE_ANGREIFER %%PL%%;\
+      /set RE_FLAECHE_WAFFE Giftpfeil%%;\
+      /set RE_FLAECHE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%%;\
+      /set RE_FLAECHE_TIME $$[time()]%%;\
+    /endif%;\
+  /def -1 -p1 -q -agCblue -t'* {schleuderst|schleudert} den Giftpfeil in * Richtung.' re_zau_gpfeil_2%;\
+  /purge -mglob re_zgiftschaden_*%;\
+  /def -p2 -q -agCblue -mregexp -t'^  (.+) schiesst einen Giftpfeil \
+    auf den Boden\\\\.' re_zgiftschaden_0 = \
+    /set RE_ANGREIFER $$(/re_genitiv_loeschen %%P1)%%;\
+    /set RE_WAFFE Giftpfeil%%RE_GPFEIL%%;\
+    /set RE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%;\
+    /set RE_SCHADEN 1%%;\
+    /re_ausgabe%;\
+  /def -p2 -q -agCblue -mregexp -t'^  (.*) Giftpfeil (bohrt sich in \
+    den Boden|laesst (.*) gruen anlaufen|laesst (.*) taumeln)\\\\.$$' \
+    re_zgiftschaden_1 = \
+    /if ({P2} =/ 'bohrt *') \
+      /set RE_SCHADEN 1%%;\
+    /elseif ({P2} =/ '* gruen *') \
+      /set RE_SCHADEN 6%%;\
+    /elseif ({P2} =/ '* taumeln*') \
+      /set RE_SCHADEN 7%%;\
+    /endif%%;\
+    /set RE_OPFER $$(/re_genitiv_loeschen %%P3)%%;\
+    /set RE_ANGREIFER $$(/re_genitiv_loeschen %%P1)%%;\
+    /set RE_WAFFE Giftpfeil%%RE_GPFEIL%%;\
+    /set RE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%;\
+    /re_ausgabe%;\
+  /def -p2 -q -agCblue -mregexp -t'^  (.*) (kratzt|triffs?t) \
+    (.*) mit einem Giftpfeil( worauf .*)?\\\\.?$$' \
+    re_zgiftschaden_2 = \
+    /if ({P4} !~ '' & {P2} !/ '*.*') \
+      /def -mglob -p1 -agCblue -1 -t'  *wird.' \
+        re_zgifts_temp%%;\
+    /endif%%;\
+    /if ({P2} =~ 'kratzt') \
+      /set RE_SCHADEN 3%%;\
+    /elseif ({P2} =/ 'triff*' & {P2} =~ '') \
+      /set RE_SCHADEN 4%%;\
+    /elseif ({P2} =/ 'triff*' & {P4} !~ '') \
+      /set RE_SCHADEN 5%%;\
+    /else \
+      /set RE_SCHADEN 15%%;\
+    /endif%%;\
+    /set RE_OPFER $$(/re_genitiv_loeschen %%P3)%%;\
+    /set RE_ANGREIFER $$(/re_genitiv_loeschen %%P1)%%;\
+    /set RE_WAFFE Giftpfeil%%RE_GPFEIL%%;\
+    /set RE_ART %RE_PT2@{%RE_FARBE_15}Zauberei@{%RE_FARBE_35}%;\
+    /re_ausgabe
 
 ;;; Blitz
 
